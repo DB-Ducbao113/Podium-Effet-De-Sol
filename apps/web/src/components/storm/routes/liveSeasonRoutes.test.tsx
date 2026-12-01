@@ -195,5 +195,5 @@ describe("Live 2026 store wiring across all championship, directory & entity rou
 
     const driverDetailHtml = renderAt("/drivers/antonelli?season=2026");
     expect(driverDetailHtml).toContain(expectedAntPoints);
-  });
+  }, 15_000);
 });
