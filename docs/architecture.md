@@ -37,9 +37,9 @@ Organized by canonical feature slice under the **Storm Midnight Liquid Glass** U
 - `interfaces/http`: Web Fetch API handlers for `/api/timezone` (edge IP timezone from `request.cf.timezone` + UTC clock), `/api/jolpica/*`, and `/api/openf1/*`, with strict CORS and query validation.
 - `worker.ts`: same-origin API router, security headers (`CSP`, `HSTS`, `X-Frame-Options`, `nosniff`, `Permissions-Policy`), and allowlisted `/models/*.glb` asset gate (same-origin fetch only; blocks cross-site and direct document navigation).
 
-### `apps/jobs` — Manual F1 Data Sync
+### `apps/jobs` — Verified F1 Data Sync
 
-Independent, manually invoked Node scripts (`update-2026-data.js`, `sync-openf1-sessions.js`) that synchronize verified F1 snapshots into `apps/web/src`. Never scheduled or executed automatically during build or deployment.
+Independent Node scripts (`update-2026-data.js`, `sync-openf1-sessions.js`) that synchronize verified F1 snapshots (`standings.ts`, `results.ts`, `detailedResults2026.ts`, `baselineCutoff.ts`, `calendar.ts`) into `apps/web/src/data/championship/`. Invocable manually via CLI (`npm run sync:2026`) or automatically via the isolated `.github/workflows/sync-f1-data.yml` scheduled workflow (gated on full CI verification; never executed inside `ci.yml` or `npm run build`).
 
 ## Shared packages
 

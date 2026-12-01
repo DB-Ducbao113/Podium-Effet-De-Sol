@@ -5,7 +5,10 @@ import {
   validateQueryShape,
 } from "@peds/security";
 import { ProxyUseCase } from "../../application/proxyUseCase";
-import { OPENF1_POLICY } from "../../domain/proxyPolicy";
+import {
+  OPENF1_CLASSIFICATION_POLICY,
+  OPENF1_POLICY,
+} from "../../domain/proxyPolicy";
 import {
   corsHeaders,
   guardRequest,
@@ -36,6 +39,7 @@ const allowedParameters = new Set([
   "offset",
 ]);
 const proxy = new ProxyUseCase(OPENF1_POLICY);
+const classificationProxy = new ProxyUseCase(OPENF1_CLASSIFICATION_POLICY);
 const OPENF1_EDGE_CACHE_ENDPOINTS = new Set([
   "sessions",
   "session_result",
@@ -43,7 +47,7 @@ const OPENF1_EDGE_CACHE_ENDPOINTS = new Set([
   "meetings",
 ]);
 const OPENF1_EDGE_CACHE_CONTROL =
-  "public, max-age=60, s-maxage=180, stale-while-revalidate=900";
+  "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
 
 function getEdgeCache(): Cache | null {
   const cacheStorage = (globalThis as { caches?: { default?: Cache } }).caches;
@@ -106,9 +110,9 @@ export default async function openF1Handler(
   const edgeCache = useEdgeCache ? getEdgeCache() : null;
   const edgeCacheKey = edgeCache
     ? new Request(
-        `https://edge-cache.podiumeds.internal/openf1/${upstreamKey}`,
-        { method: "GET" },
-      )
+      `https://edge-cache.podiumeds.internal/openf1/${upstreamKey}`,
+      { method: "GET" },
+    )
     : null;
 
   if (edgeCache && edgeCacheKey) {
@@ -129,7 +133,8 @@ export default async function openF1Handler(
     }
   }
 
-  const result = await proxy.execute(upstreamKey);
+  const activeProxy = useEdgeCache ? classificationProxy : proxy;
+  const result = await activeProxy.execute(upstreamKey);
   const response = sendResult(result, cors);
 
   if (edgeCache && edgeCacheKey && result.status === 200) {

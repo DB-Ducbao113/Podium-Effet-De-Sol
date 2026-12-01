@@ -1,6 +1,5 @@
-import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { getStandings } from "../../../data/championship";
+import { useLiveSeasonData } from "../../../hooks/useLiveSeasonData";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
 import { useChampionshipStore } from "../../../store/useChampionshipStore";
 import { useNavigationStore } from "../../../store/useNavigationStore";
@@ -35,7 +34,7 @@ export function StormTeamsRoute() {
   const reducedMotion = useReducedMotion();
   const { openInspection } = useStormShell();
   const [season, selectSeason] = useDirectorySeason();
-  const standings = useMemo(() => getStandings(season), [season]);
+  const { standings } = useLiveSeasonData(season);
 
   return (
     <StormTeamsView
@@ -55,7 +54,7 @@ export function StormDriversRoute() {
   const reducedMotion = useReducedMotion();
   const { openInspection } = useStormShell();
   const [season, selectSeason] = useDirectorySeason();
-  const standings = useMemo(() => getStandings(season), [season]);
+  const { standings } = useLiveSeasonData(season);
 
   return (
     <StormDriversView

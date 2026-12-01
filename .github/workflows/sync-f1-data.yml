@@ -1,0 +1,88 @@
+name: Sync 2026 F1 Data
+
+on:
+  schedule:
+    # Run every 6 hours across race weekends (Fri–Mon UTC) so Sprint, GP,
+    # and delayed FIA/Jolpica classifications land automatically.
+    - cron: "0 */6 * * 5,6,0,1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview sync without committing changes"
+        required: false
+        default: false
+        type: boolean
+
+# Isolated write scope for automated data snapshots only.
+# .github/workflows/ci.yml remains strictly read-only (contents: read).
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-f1-data
+  cancel-in-progress: false
+
+jobs:
+  sync-2026:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Sync 2026 F1 data from Jolpica
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm run sync:2026 -- --dry-run --force
+          else
+            npm run sync:2026 -- --force
+          fi
+
+      - name: Check for championship snapshot changes
+        id: diff
+        run: |
+          if git diff --quiet -- apps/web/src/data/championship/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- apps/web/src/data/championship/
+          fi
+
+      - name: Run full verification suite before committing
+        if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test
+          npm run security:secrets
+          npm run security:assets
+          npm run build
+          npm run cloudflare:dry-run:prod
+
+      - name: Commit and push verified 2026 championship snapshot
+        if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/src/data/championship/
+          ROUND=$(node -e "const fs=require('fs');const m=fs.readFileSync('apps/web/src/data/championship/baselineCutoff.ts','utf8').match(/2026:\s*\{[\s\S]*?completedRounds:\s*(\d+)/);console.log(m?m[1]:'latest');")
+          git commit -m "data(2026): auto-sync official F1 classification through round ${ROUND}"
+          git push origin main
+
+      - name: Deploy production Worker (when Cloudflare secrets are configured)
+        if: steps.diff.outputs.changed == 'true' && inputs.dry_run != true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            npx wrangler deploy --env production
+          else
+            echo "Cloudflare deploy secrets not configured; relying on Git integration or manual deploy."
+          fi

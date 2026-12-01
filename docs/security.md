@@ -16,11 +16,12 @@
 - Server secrets must never use the `VITE_*` prefix.
 - The committed example contains names and placeholders only.
 - `tools/scan-secrets.mjs` scans source-sized files for common token/private-key patterns.
-- CI uses `persist-credentials: false` and repository permission `contents: read`.
+- CI (`ci.yml`) uses `persist-credentials: false` and repository permission `contents: read`.
+- Scheduled 2026 data synchronization is isolated in `.github/workflows/sync-f1-data.yml` with SHA-pinned actions, `contents: write` scoped strictly to `apps/web/src/data/championship/`, gated on full lint/typecheck/test/security/build verification before committing. Optional production deploy runs only if `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
 
 ## Browser policy
 
-`apps/web/public/_headers` configures CSP, HSTS, `nosniff`, same-origin frame protection, strict referrer policy, and a restricted permissions policy for Static Assets. API responses apply a stricter CSP in Worker code. Frontend `connect-src` is same-origin because upstream calls are proxied through the Worker. `script-src 'wasm-unsafe-eval'` and `worker-src blob:` preserve Three.js/Meshopt compatibility without allowing arbitrary external scripts.
+`apps/web/public/_headers` configures CSP, HSTS, `nosniff`, same-origin frame protection, strict referrer policy, and a restricted permissions policy for Static Assets. API responses apply a stricter CSP in Worker code. Frontend `connect-src` allows `'self'` plus the single read-only public fallback origin `https://api.openf1.org` (used exclusively with `credentials: 'omit'` when Cloudflare Worker egress IPs receive HTTP 429/503 from upstream; live telemetry polling remains proxy-only). `script-src 'wasm-unsafe-eval'` and `worker-src blob:` preserve Three.js/Meshopt compatibility without allowing arbitrary external scripts.
 
 ## Supply chain
 

@@ -1,4 +1,4 @@
-﻿# Podium — Effet de Sol
+# Podium — Effet de Sol
 
 Independent Formula 1 editorial, race data, 3D technical showroom, and engineering disassembly web application built as an npm workspace for Cloudflare Workers Static Assets.
 
@@ -6,7 +6,7 @@ Independent Formula 1 editorial, race data, 3D technical showroom, and engineeri
 
 - `apps/web`: React 18 + TypeScript + Vite 6 + Three.js (`@react-three/fiber`) SPA with lazy-loaded 3D routes (`/showroom`, `/engineering`), prerendered bilingual engineering articles, and automatic edge IP timezone detection.
 - `apps/api`: Zero-dependency Cloudflare Worker (`no_nodejs_compat`) providing `/api/timezone`, same-origin `/api/jolpica/*` and `/api/openf1/*` proxies with caching/rate-limiting, security headers, and `/models/*.glb` asset gating.
-- `apps/jobs`: Manually invoked F1 data synchronization scripts (never auto-scheduled).
+- `apps/jobs`: Verified F1 data synchronization scripts (manual CLI + isolated scheduled `.github/workflows/sync-f1-data.yml` workflow).
 - `packages/contracts`, `packages/security`: Shared TypeScript contracts and input/origin validation.
 - `tools/ci`: Secret scanner and public asset boundary verification scripts.
 - `docs`: Architecture ([docs/architecture.md](docs/architecture.md)), security ([docs/security.md](docs/security.md)), ADRs (`docs/adr/`), and asset provenance ([docs/asset-licenses.md](docs/asset-licenses.md), `docs/asset-manifests/`).

@@ -28,6 +28,7 @@ import {
 import { useTimezoneStore } from "../../store/useTimezoneStore";
 import type {
   ConstructorStanding,
+  DetailedRaceResult,
   DriverStanding,
   GrandPrixRound,
   RaceResult,
@@ -201,6 +202,7 @@ export interface StormResultsViewProps {
   readonly season: SeasonYear;
   readonly calendar: readonly GrandPrixRound[];
   readonly results: readonly RaceResult[];
+  readonly detailedResults?: readonly DetailedRaceResult[];
   readonly selectedRound: number;
   readonly reducedMotion?: boolean;
   readonly onSelectSeason?: (season: SeasonYear) => void;
@@ -213,6 +215,7 @@ export const StormResultsView = memo(function StormResultsView({
   season,
   calendar,
   results,
+  detailedResults,
   selectedRound,
   reducedMotion = false,
   onSelectSeason,
@@ -231,14 +234,16 @@ export const StormResultsView = memo(function StormResultsView({
     [calendar, results, selectedRound],
   );
 
-  const detailedPool = useMemo(
+  const detailedPool = useMemo<DetailedRaceResult[]>(
     () =>
-      season === 2026
-        ? DETAILED_RACE_RESULTS_2026
-        : season === 2024
-          ? DETAILED_RACE_RESULTS_2024
-          : [],
-    [season],
+      detailedResults && detailedResults.length > 0
+        ? [...detailedResults]
+        : season === 2026
+          ? DETAILED_RACE_RESULTS_2026
+          : season === 2024
+            ? DETAILED_RACE_RESULTS_2024
+            : [],
+    [detailedResults, season],
   );
 
   const sources: ResultDataSources = useMemo(

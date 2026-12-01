@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { BASELINE_CUTOFF_BY_SEASON } from '../data/championship/baselineCutoff';
 import { DRIVER_STANDINGS_2026, CONSTRUCTOR_STANDINGS_2026 } from '../data/championship/standings';
 import { recalculateStandingsFromRaces } from './standingsEngine';
 import { DetailedRaceResult } from '../types';
@@ -18,16 +19,13 @@ describe('2026 Standings and Podiums Integrity', () => {
     const hamilton = DRIVER_STANDINGS_2026.find((d) => d.driverId === 'hamilton');
 
     expect(antonelli).toBeDefined();
-    expect(antonelli!.podiums).toBeGreaterThan(0);
-    expect(antonelli!.podiums).toBe(16);
+    expect(antonelli!.podiums).toBeGreaterThanOrEqual(16);
 
     expect(russell).toBeDefined();
-    expect(russell!.podiums).toBeGreaterThan(0);
-    expect(russell!.podiums).toBe(8);
+    expect(russell!.podiums).toBeGreaterThanOrEqual(8);
 
     expect(hamilton).toBeDefined();
-    expect(hamilton!.podiums).toBeGreaterThan(0);
-    expect(hamilton!.podiums).toBe(7);
+    expect(hamilton!.podiums).toBeGreaterThanOrEqual(7);
   });
 
   it('should have positive podium counts for top constructors in 2026', () => {
@@ -36,16 +34,13 @@ describe('2026 Standings and Podiums Integrity', () => {
     const mclaren = CONSTRUCTOR_STANDINGS_2026.find((c) => c.teamId === 'mclaren');
 
     expect(mercedes).toBeDefined();
-    expect(mercedes!.podiums).toBeGreaterThan(0);
-    expect(mercedes!.podiums).toBe(24);
+    expect(mercedes!.podiums).toBeGreaterThanOrEqual(24);
 
     expect(ferrari).toBeDefined();
-    expect(ferrari!.podiums).toBeGreaterThan(0);
-    expect(ferrari!.podiums).toBe(13);
+    expect(ferrari!.podiums).toBeGreaterThanOrEqual(13);
 
     expect(mclaren).toBeDefined();
-    expect(mclaren!.podiums).toBeGreaterThan(0);
-    expect(mclaren!.podiums).toBe(10);
+    expect(mclaren!.podiums).toBeGreaterThanOrEqual(10);
   });
 
   it('only increments podiums for races beyond the baseline cutoff', () => {
@@ -102,10 +97,12 @@ describe('2026 Standings and Podiums Integrity', () => {
     const russellBase = DRIVER_STANDINGS_2026.find((d) => d.driverId === 'russell')!.podiums;
     const antonelliBase = DRIVER_STANDINGS_2026.find((d) => d.driverId === 'antonelli')!.podiums;
     const mercedesBase = CONSTRUCTOR_STANDINGS_2026.find((c) => c.teamId === 'mercedes')!.podiums;
+    const cutoffRound = BASELINE_CUTOFF_BY_SEASON[2026].completedRounds;
+    const postCutoffRound = cutoffRound + 1;
 
     const res = recalculateStandingsFromRaces(
       2026,
-      [{ ...sampleRound18Race, id: 'race-2026-r22-qatar', round: 22 }],
+      [{ ...sampleRound18Race, id: `race-2026-r${postCutoffRound}-next`, round: postCutoffRound }],
       DRIVER_STANDINGS_2026,
       CONSTRUCTOR_STANDINGS_2026,
     );
@@ -123,7 +120,7 @@ describe('2026 Standings and Podiums Integrity', () => {
 
     const baselineRound = recalculateStandingsFromRaces(
       2026,
-      [{ ...sampleRound18Race, id: 'race-2026-r21-las-vegas', round: 21 }],
+      [{ ...sampleRound18Race, id: `race-2026-r${cutoffRound}-baseline`, round: cutoffRound }],
       DRIVER_STANDINGS_2026,
       CONSTRUCTOR_STANDINGS_2026,
     );

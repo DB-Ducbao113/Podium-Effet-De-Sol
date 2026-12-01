@@ -6,12 +6,8 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useNextRace } from "../../home/useNextRace";
-import {
-  getCalendarBySeason,
-  getRaceResults,
-  getStandings,
-} from "../../../data/championship";
 import { getCompleteRaceClassification } from "../../../data/championship/raceClassificationHelper";
+import { useLiveSeasonData } from "../../../hooks/useLiveSeasonData";
 import { useReducedMotion } from "../../../hooks/useReducedMotion";
 import { useChampionshipStore } from "../../../store/useChampionshipStore";
 import { useNavigationStore } from "../../../store/useNavigationStore";
@@ -57,9 +53,8 @@ export function StormSeasonRoute() {
       ? (rawTab as SeasonTab)
       : "standings";
 
-  const calendar = useMemo(() => getCalendarBySeason(season), [season]);
-  const results = useMemo(() => getRaceResults(season), [season]);
-  const standings = useMemo(() => getStandings(season), [season]);
+  const { calendar, results, detailedResults, standings } =
+    useLiveSeasonData(season);
 
   const rawRound = Number(searchParams.get("round") ?? "");
   const defaultRound = useMemo(() => {
@@ -117,6 +112,7 @@ export function StormSeasonRoute() {
         season={season}
         calendar={calendar}
         results={results}
+        detailedResults={detailedResults}
         selectedRound={selectedRound}
         reducedMotion={reducedMotion}
         onSelectSeason={handleSelectSeason}
@@ -210,8 +206,8 @@ export function StormRaceRoute() {
     setActiveSubTab("results");
   }, [season, setActiveSubTab, setSelectedSeason, valid]);
 
-  const calendar = useMemo(() => getCalendarBySeason(season), [season]);
-  const results = useMemo(() => getRaceResults(season), [season]);
+  const { calendar, results, detailedResults: liveDetailed } =
+    useLiveSeasonData(season);
 
   if (!valid) {
     return <StormNotFound kicker="404 · INVALID RACE ROUND" />;
@@ -220,7 +216,7 @@ export function StormRaceRoute() {
   const classification = getCompleteRaceClassification(
     season,
     raceRound,
-    detailedResults[season],
+    liveDetailed.length > 0 ? liveDetailed : detailedResults[season],
   );
   const hasSummary = results.some((r) => r.round === raceRound);
   if (!classification && !hasSummary) {
@@ -233,6 +229,7 @@ export function StormRaceRoute() {
       season={season}
       calendar={calendar}
       results={results}
+      detailedResults={liveDetailed}
       selectedRound={raceRound}
       reducedMotion={reducedMotion}
       onSelectSeason={(next) => navigate(`/season/${next}?tab=results`)}

@@ -469,54 +469,184 @@ async function run() {
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // UPDATE standingsEngine.ts — change round cutoff
+  // UPDATE baselineCutoff.ts — keep cutoff locked in sync with standings.ts
   // ═══════════════════════════════════════════════════════════════════════════
-  const engineFile = path.join(WEB_SOURCE, 'services', 'standingsEngine.ts');
-  let engineContent = fs.readFileSync(engineFile, 'utf-8');
+  const cutoffFile = path.join(WEB_SOURCE, 'data', 'championship', 'baselineCutoff.ts');
+  let cutoffContent = fs.readFileSync(cutoffFile, 'utf-8');
+  const originalCutoffContent = cutoffContent;
+  const roundAfterNum = Number(roundAfter);
 
-  // Update comments and round > XX references
-  engineContent = engineContent.replace(
-    /\/\/ For 2026 \(ongoing season after \d+ events\):/,
-    `// For 2026 (ongoing season after ${roundAfter} events):`,
+  const section2026Start = cutoffContent.indexOf('  2026: {');
+  if (section2026Start !== -1) {
+    const before2026 = cutoffContent.slice(0, section2026Start);
+    let block2026 = cutoffContent.slice(section2026Start);
+    block2026 = block2026.replace(
+      /completedRounds:\s*\d+,/,
+      `completedRounds: ${roundAfterNum},`,
+    );
+    block2026 = block2026.replace(
+      /Official live standings after \d+ events/,
+      `Official live standings after ${roundAfterNum} events`,
+    );
+    block2026 = block2026.replace(
+      /Rounds 1–\d+ đã khóa trong baseline; chỉ rounds > \d+ được cộng thêm từ dữ liệu đồng bộ\./,
+      `Rounds 1–${roundAfterNum} đã khóa trong baseline; chỉ rounds > ${roundAfterNum} được cộng thêm từ dữ liệu đồng bộ.`,
+    );
+    cutoffContent = before2026 + block2026;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // UPDATE calendar.ts — mark completed 2026 rounds as completed
+  // ═══════════════════════════════════════════════════════════════════════════
+  const calendarFile = path.join(WEB_SOURCE, 'data', 'championship', 'calendar.ts');
+  let calendarContent = fs.readFileSync(calendarFile, 'utf-8');
+  const originalCalendarContent = calendarContent;
+  const cal2026Start = calendarContent.indexOf('export const CALENDAR_2026');
+  if (cal2026Start !== -1) {
+    const beforeCal = calendarContent.slice(0, cal2026Start);
+    let blockCal = calendarContent.slice(cal2026Start);
+    for (let r = 1; r <= roundAfterNum; r += 1) {
+      // Bound match with [^}]*? so it can never cross into a later round object.
+      const roundPattern = new RegExp(
+        `(round:\\s*${r},[^}]*?season:\\s*2026,\\s*\\r?\\n\\s*status:\\s*')upcoming(')`,
+      );
+      blockCal = blockCal.replace(roundPattern, '$1completed$2');
+    }
+    calendarContent = beforeCal + blockCal;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // UPDATE detailedResults2026.ts — append newly completed rounds (> 17)
+  // ═══════════════════════════════════════════════════════════════════════════
+  const detailedFile = path.join(WEB_SOURCE, 'data', 'championship', 'detailedResults2026.ts');
+  let detailedContent = fs.readFileSync(detailedFile, 'utf-8');
+  const originalDetailedContent = detailedContent;
+  const existingDetailedRounds = new Set(
+    [...detailedContent.matchAll(/["']?round["']?\s*:\s*(\d+)/g)].map((m) => Number(m[1])),
   );
-  engineContent = engineContent.replace(
-    /\/\/ \(Rounds 1-\d+ are already included in the official base points above\)/,
-    `// (Rounds 1-${roundAfter} are already included in the official base points above)`,
-  );
-  engineContent = engineContent.replace(/r\.round > \d+/, `r.round > ${roundAfter}`);
+  const sprintByRound = new Map(sprintRaces.map((sr) => [Number(sr.round), sr.SprintResults || []]));
+  const newDetailedRaces = races
+    .filter((race) => {
+      const rnd = Number(race.round);
+      return Number.isFinite(rnd) && rnd > 17 && !existingDetailedRounds.has(rnd) && (race.Results || []).length >= 10;
+    })
+    .map((race) => {
+      const rnd = Number(race.round);
+      const entries = (race.Results || []).map((entry, idx) => {
+        const teamId = mapTeamId(entry.Constructor?.constructorId) || 'unknown';
+        const pos = parseInt(entry.position, 10) || idx + 1;
+        return {
+          position: pos,
+          driverId: mapDriverId(entry.Driver?.driverId || 'unknown'),
+          driverName: `${entry.Driver?.givenName || ''} ${entry.Driver?.familyName || ''}`.trim(),
+          driverCode: entry.Driver?.code || 'F1',
+          driverNumber: parseInt(entry.Driver?.permanentNumber, 10) || undefined,
+          teamId,
+          teamName: entry.Constructor?.name || 'Constructor',
+          laps: parseInt(entry.laps, 10) || 0,
+          status: entry.status || 'Finished',
+          timeOrGap: entry.Time?.time || entry.status || 'Finished',
+          points: parseFloat(entry.points) || 0,
+          ...(entry.FastestLap?.rank === '1'
+            ? { fastestLap: true, fastestLapTime: entry.FastestLap?.Time?.time }
+            : {}),
+          ...(parseInt(entry.grid, 10) ? { gridPosition: parseInt(entry.grid, 10) } : {}),
+        };
+      });
+      const rawSprint = sprintByRound.get(rnd) || [];
+      const sprintEntries = rawSprint.map((entry, idx) => ({
+        position: parseInt(entry.position, 10) || idx + 1,
+        driverId: mapDriverId(entry.Driver?.driverId || 'unknown'),
+        driverName: `${entry.Driver?.givenName || ''} ${entry.Driver?.familyName || ''}`.trim(),
+        driverCode: entry.Driver?.code || 'F1',
+        driverNumber: parseInt(entry.Driver?.permanentNumber, 10) || undefined,
+        teamId: mapTeamId(entry.Constructor?.constructorId) || 'unknown',
+        teamName: entry.Constructor?.name || 'Constructor',
+        laps: parseInt(entry.laps, 10) || 0,
+        status: entry.status || 'Finished',
+        timeOrGap: entry.Time?.time || entry.status || '',
+        points: parseFloat(entry.points) || 0,
+      }));
+      const winner = entries[0];
+      const fl = entries.find((e) => e.fastestLap);
+      return {
+        id: `race-2026-r${rnd}-${race.raceName.toLowerCase().replace(/[^a-z0-9]/g, '-')}`,
+        season: 2026,
+        round: rnd,
+        grandPrix: race.raceName,
+        officialName: race.raceName,
+        circuit: race.Circuit?.circuitName || 'Circuit',
+        location: race.Circuit?.Location?.locality,
+        country: race.Circuit?.Location?.country,
+        date: race.date,
+        dataSource: 'Jolpica F1 API',
+        dataUpdatedAt: today,
+        status: 'completed',
+        lapsTotal: entries[0]?.laps || 57,
+        ...(winner
+          ? { winner: { driver: winner.driverName, team: winner.teamName, time: winner.timeOrGap } }
+          : {}),
+        ...(fl
+          ? { fastestLap: { driver: fl.driverName, team: fl.teamName, time: fl.fastestLapTime || '' } }
+          : {}),
+        entries,
+        ...(sprintEntries.length > 0 ? { sprintEntries, sprintProvenance: 'official' } : {}),
+      };
+    });
+
+  if (newDetailedRaces.length > 0) {
+    const closeIdx = detailedContent.lastIndexOf('];');
+    if (closeIdx !== -1) {
+      const serialized = newDetailedRaces
+        .map((r) => JSON.stringify(r, null, 2).replace(/^/gm, '  '))
+        .join(',\n');
+      const beforeClose = detailedContent.slice(0, closeIdx).trimEnd();
+      const needsComma = !beforeClose.endsWith(',') && !beforeClose.endsWith('[');
+      detailedContent = `${beforeClose}${needsComma ? ',' : ''}\n${serialized}\n];\n`;
+    }
+  }
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // UPDATE useChampionshipStore.ts — change round cutoff
-  // ═══════════════════════════════════════════════════════════════════════════
-  const storeFile = path.join(WEB_SOURCE, 'store', 'useChampionshipStore.ts');
-  let storeContent = fs.readFileSync(storeFile, 'utf-8');
-
-  storeContent = storeContent.replace(
-    /r\.round > \d+ && r\.status/g,
-    `r.round > ${roundAfter} && r.status`,
-  );
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // WRITE FILES
+  // WRITE FILES (only when substantive data changed)
   // ═══════════════════════════════════════════════════════════════════════════
   if (IS_DRY_RUN) {
     console.log('\n[Update 2026] DRY RUN — no files written.');
-    console.log('  standings.ts: would update driver & constructor standings');
-    console.log('  results.ts: would update race results');
-    console.log('  standingsEngine.ts: would update round cutoff');
-    console.log('  useChampionshipStore.ts: would update round cutoff');
+    console.log(
+      `  standings.ts: ${standingsContent !== originalStandingsContent ? 'would update' : 'no changes'}`,
+    );
+    console.log(
+      `  results.ts: ${resultsContent !== originalResultsContent ? 'would update' : 'no changes'}`,
+    );
+    console.log(
+      `  baselineCutoff.ts: ${cutoffContent !== originalCutoffContent ? `would update cutoff to ${roundAfterNum}` : 'no changes'}`,
+    );
+    console.log(
+      `  calendar.ts: ${calendarContent !== originalCalendarContent ? 'would mark completed rounds' : 'no changes'}`,
+    );
+    console.log(
+      `  detailedResults2026.ts: ${detailedContent !== originalDetailedContent ? `would append ${newDetailedRaces.length} round(s)` : 'no changes'}`,
+    );
   } else {
-    fs.writeFileSync(standingsFile, standingsContent, 'utf-8');
-    console.log(`\n✅ Updated: ${standingsFile}`);
-
-    fs.writeFileSync(resultsFile, resultsContent, 'utf-8');
-    console.log(`✅ Updated: ${resultsFile}`);
-
-    fs.writeFileSync(engineFile, engineContent, 'utf-8');
-    console.log(`✅ Updated: ${engineFile}`);
-
-    fs.writeFileSync(storeFile, storeContent, 'utf-8');
-    console.log(`✅ Updated: ${storeFile}`);
+    if (standingsContent !== originalStandingsContent) {
+      fs.writeFileSync(standingsFile, standingsContent, 'utf-8');
+      console.log(`\n✅ Updated: ${standingsFile}`);
+    }
+    if (resultsContent !== originalResultsContent) {
+      fs.writeFileSync(resultsFile, resultsContent, 'utf-8');
+      console.log(`✅ Updated: ${resultsFile}`);
+    }
+    if (cutoffContent !== originalCutoffContent) {
+      fs.writeFileSync(cutoffFile, cutoffContent, 'utf-8');
+      console.log(`✅ Updated: ${cutoffFile}`);
+    }
+    if (calendarContent !== originalCalendarContent) {
+      fs.writeFileSync(calendarFile, calendarContent, 'utf-8');
+      console.log(`✅ Updated: ${calendarFile}`);
+    }
+    if (detailedContent !== originalDetailedContent) {
+      fs.writeFileSync(detailedFile, detailedContent, 'utf-8');
+      console.log(`✅ Updated: ${detailedFile}`);
+    }
   }
 
   console.log('\n[Update 2026] ✓ Synchronization complete!');

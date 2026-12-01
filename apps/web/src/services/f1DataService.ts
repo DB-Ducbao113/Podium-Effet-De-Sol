@@ -294,15 +294,16 @@ async function fetchJolpicaPage(url: string): Promise<Response> {
 
 /**
  * Paginated fetch helper for Jolpica API (capped at 100 entries per request,
- * at most 5 pages). Throws PartialSyncError when a later page fails after
- * earlier pages succeeded, so callers never report partial data as success.
+ * at most 10 pages = 1,000 entries to cover full 24-round x 22-driver seasons).
+ * Throws PartialSyncError when a later page fails after earlier pages
+ * succeeded, so callers never report partial data as success.
  */
 async function fetchAllRacesFromJolpica(
   season: SeasonYear,
   type: 'results' | 'sprint' = 'results',
 ): Promise<any[]> {
   const LIMIT = 100;
-  const MAX_PAGES = 5;
+  const MAX_PAGES = 10;
   let offset = 0;
   let pages = 0;
   const raceMap = new Map<number, any>();

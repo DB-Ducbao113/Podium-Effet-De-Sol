@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BASELINE_CUTOFF_BY_SEASON } from '../data/championship/baselineCutoff';
 import { DRIVER_STANDINGS_2026, CONSTRUCTOR_STANDINGS_2026 } from '../data/championship/standings';
 import { DetailedRaceResult } from '../types';
 import { normalizeDriverId, syncF1SeasonData } from './f1DataService';
 import { recalculateStandingsFromRaces } from './standingsEngine';
+
+const nextRoundAfterCutoff = BASELINE_CUTOFF_BY_SEASON[2026].completedRounds + 1;
 
 describe('Jolpica driver ID normalization', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -36,9 +39,9 @@ describe('Jolpica driver ID normalization', () => {
     const antonelliBase = DRIVER_STANDINGS_2026.find((d) => d.driverId === 'antonelli')!.points;
     const mercedesBase = CONSTRUCTOR_STANDINGS_2026.find((t) => t.teamId === 'mercedes')!.points;
     const race: DetailedRaceResult = {
-      id: 'race-2026-r22-next-grand-prix',
+      id: `race-2026-r${nextRoundAfterCutoff}-next-grand-prix`,
       season: 2026,
-      round: 22,
+      round: nextRoundAfterCutoff,
       grandPrix: 'Next Grand Prix',
       officialName: 'Next Grand Prix 2026',
       circuit: 'Next Circuit',
@@ -84,9 +87,9 @@ describe('Jolpica driver ID normalization', () => {
     const russellBase = DRIVER_STANDINGS_2026.find((d) => d.driverId === 'russell')!;
     const mercedesBase = CONSTRUCTOR_STANDINGS_2026.find((t) => t.teamId === 'mercedes')!;
     const sprintWeekend: DetailedRaceResult = {
-      id: 'race-2026-r23-abu-dhabi',
+      id: `race-2026-r${nextRoundAfterCutoff + 1}-abu-dhabi`,
       season: 2026,
-      round: 23,
+      round: nextRoundAfterCutoff + 1,
       grandPrix: 'Abu Dhabi Grand Prix',
       officialName: 'Abu Dhabi Grand Prix 2026',
       circuit: 'Yas Marina Circuit',
@@ -140,5 +143,58 @@ describe('Jolpica driver ID normalization', () => {
     expect(mercedes?.points).toBe(mercedesBase.points + 15);
     expect(mercedes?.wins).toBe(mercedesBase.wins);
     expect(mercedes?.podiums).toBe(mercedesBase.podiums);
+  });
+
+  it('paginates full 24-round x 22-driver (528-entry) Jolpica seasons beyond 500 entries', async () => {
+    const totalEntries = 528;
+    const allRaces = Array.from({ length: 24 }, (_, idx) => ({
+      round: String(idx + 1),
+      raceName: `Round ${idx + 1} Grand Prix`,
+      date: '2026-12-06',
+      Circuit: { circuitName: `Circuit ${idx + 1}`, Location: { locality: 'City', country: 'Country' } },
+      Results: [
+        {
+          position: '1',
+          points: '25',
+          laps: '58',
+          status: 'Finished',
+          Time: { time: '1:30:00.000' },
+          Driver: { driverId: 'kimi_antonelli', givenName: 'Andrea Kimi', familyName: 'Antonelli', code: 'ANT', permanentNumber: '12' },
+          Constructor: { constructorId: 'mercedes', name: 'Mercedes' },
+        },
+      ],
+    }));
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('sprint.json')) {
+        return new Response(
+          JSON.stringify({ MRData: { total: '0', RaceTable: { Races: [] } } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      const offsetMatch = url.match(/offset=(\d+)/);
+      const offset = offsetMatch ? Number(offsetMatch[1]) : 0;
+      const pageIndex = Math.floor(offset / 100);
+      const slice = allRaces.slice(pageIndex * 4, (pageIndex + 1) * 4);
+      return new Response(
+        JSON.stringify({
+          MRData: {
+            total: String(totalEntries),
+            limit: '100',
+            offset: String(offset),
+            RaceTable: { Races: slice },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    const result = await syncF1SeasonData(2026, []);
+    expect(result.success).toBe(true);
+    expect(result.results).toHaveLength(24);
+    expect(result.results[23]?.round).toBe(24);
+    // 6 pages for results (offsets 0..500) + 1 page for sprint
+    expect(fetchMock).toHaveBeenCalledTimes(7);
   });
 });

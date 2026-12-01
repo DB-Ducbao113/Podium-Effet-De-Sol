@@ -94,7 +94,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onAutoSyncPage =
-      location.pathname === "/" || location.pathname.startsWith("/season/");
+      location.pathname === "/" ||
+      location.pathname.startsWith("/season/") ||
+      location.pathname.startsWith("/teams") ||
+      location.pathname.startsWith("/drivers");
     if (!onAutoSyncPage) return;
 
     const refreshIfDue = () => {

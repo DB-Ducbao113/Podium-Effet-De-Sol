@@ -5,6 +5,7 @@ import {
 } from "../data/championship/standings";
 import { DETAILED_RACE_RESULTS_2026 } from "../data/championship/detailedResults2026";
 import { BASELINE_CUTOFF_BY_SEASON } from "../data/championship/baselineCutoff";
+import { RACE_RESULTS_2026 } from "../data/championship/results";
 import {
   getCompleteRaceClassification,
   fastestLapBonusPoints,
@@ -66,11 +67,14 @@ const redbullBase = CONSTRUCTOR_STANDINGS_2026.find(
   (c) => c.teamId === "redbull",
 )!.points;
 
+const cutoff2026 = BASELINE_CUTOFF_BY_SEASON[2026].completedRounds;
+const nextRound2026 = cutoff2026 + 1;
+
 function sprintRace(): DetailedRaceResult {
   return {
-    id: "race-2026-r22-test",
+    id: `race-2026-r${nextRound2026}-test`,
     season: 2026,
-    round: 22,
+    round: nextRound2026,
     grandPrix: "Test Grand Prix",
     officialName: "Test Grand Prix 2026",
     circuit: "Test Circuit",
@@ -233,8 +237,8 @@ describe("critical fixes: synthesized data never drives standings", () => {
   it("excludes synthesized races from recalculation", () => {
     const synth: DetailedRaceResult = {
       ...sprintRace(),
-      round: 21,
-      id: "race-2026-r21-synth",
+      round: nextRound2026,
+      id: `race-2026-r${nextRound2026}-synth`,
       isSynthesized: true,
     };
     const res = recalculateStandingsFromRaces(
@@ -252,7 +256,8 @@ describe("critical fixes: synthesized data never drives standings", () => {
   });
 
   it("documents the per-season baseline cutoff with source and meaning", () => {
-    expect(BASELINE_CUTOFF_BY_SEASON[2026].completedRounds).toBe(21);
+    expect(BASELINE_CUTOFF_BY_SEASON[2026].completedRounds).toBe(RACE_RESULTS_2026.length);
+    expect(BASELINE_CUTOFF_BY_SEASON[2026].completedRounds).toBeGreaterThanOrEqual(21);
     expect(BASELINE_CUTOFF_BY_SEASON[2026].source.length).toBeGreaterThan(10);
     expect(BASELINE_CUTOFF_BY_SEASON[2026].meaning.length).toBeGreaterThan(10);
     expect(BASELINE_CUTOFF_BY_SEASON[2024].final).toBe(true);

@@ -11,6 +11,7 @@ import { getSeasonDriverNumber } from "../../data/championship/raceClassificatio
 import { DRIVERS_DATA, getDriverCareerStats } from "../../data/drivers";
 import { TEAMS_DATA } from "../../data/teams";
 import { getTeamSeasonProfile } from "../../data/teamSeasons";
+import { useLiveSeasonData } from "../../hooks/useLiveSeasonData";
 import { useNavigationStore } from "../../store/useNavigationStore";
 import { isSeasonYear, type SeasonYear, type TeamId } from "../../types";
 import { TEAM_TEXT_PALETTE } from "../../utils/teamColors";
@@ -42,15 +43,16 @@ export function StormEntityDetailPage({
     setSearchParams(nextParams);
   };
 
+  const { standings: liveSeasonStandings } = useLiveSeasonData(selectedSeason);
   const driverIdParam = params.driverId ?? "";
   const driverSeasonEntry = useMemo(
     () =>
       entityKind === "driver"
-        ? getStandings(selectedSeason).drivers.find(
+        ? liveSeasonStandings.drivers.find(
             (d) => d.driverId === driverIdParam,
           )
         : undefined,
-    [driverIdParam, entityKind, selectedSeason],
+    [driverIdParam, entityKind, liveSeasonStandings.drivers],
   );
   const driverAnySeasonEntry = useMemo(
     () =>
@@ -264,7 +266,7 @@ export function StormEntityDetailPage({
     }
 
     const profile = getTeamSeasonProfile(team.id, selectedSeason);
-    const standings = getStandings(selectedSeason);
+    const standings = liveSeasonStandings;
     const constructorEntry = standings.constructors.find(
       (c) => c.teamId === team.id,
     );

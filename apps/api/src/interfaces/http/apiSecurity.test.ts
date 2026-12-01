@@ -173,4 +173,54 @@ describe("Cloudflare Fetch API security boundary", () => {
       error: "Method not allowed",
     });
   });
+
+  it("retries transient OpenF1 429 once on classification endpoints and never caches 429 in Edge Cache", async () => {
+    const matchSpy = vi.fn().mockResolvedValue(undefined);
+    const putSpy = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("caches", {
+      default: { match: matchSpy, put: putSpy },
+    });
+
+    try {
+      let attempt = 0;
+      vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        attempt += 1;
+        if (attempt === 1) {
+          return new Response('{"error":"rate-limited"}', {
+            status: 429,
+            headers: { "Retry-After": "0" },
+          });
+        }
+        return new Response('[{"session_key":11428}]', {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      });
+
+      const okRes = await openF1Handler(
+        new Request("https://podium.example/api/openf1?endpoint=sessions&year=2026&meeting_key=99101"),
+        environment,
+      );
+      expect(okRes.status).toBe(200);
+      expect(attempt).toBe(2);
+      expect(putSpy).toHaveBeenCalledTimes(1);
+
+      // Negative control: persistent 429 returns 429 and is NEVER written to Edge Cache.
+      putSpy.mockClear();
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response('{"error":"rate-limited"}', {
+          status: 429,
+          headers: { "Retry-After": "0" },
+        }),
+      );
+      const failRes = await openF1Handler(
+        new Request("https://podium.example/api/openf1?endpoint=sessions&year=2026&meeting_key=99102"),
+        environment,
+      );
+      expect(failRes.status).toBe(429);
+      expect(putSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
