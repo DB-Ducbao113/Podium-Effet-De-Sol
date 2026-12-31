@@ -38,9 +38,12 @@ npm run security:secrets
 npm run security:assets
 npm run security:audit
 npm run build
+npm run test:a11y
 npm run cloudflare:dry-run
 npm run cloudflare:dry-run:prod
 ```
+
+`test:a11y` runs axe-core (WCAG 2.0/2.1/2.2 A + AA) plus keyboard, skip-link, text-zoom (200%/400%), overflow and 24px touch-target checks against the built Worker via Playwright. Run it after `npm run build`; install Chromium once with `npx playwright-core install chromium` (or point `CHROMIUM_PATH` at an existing Chrome binary).
 
 ## Deploying to Cloudflare
 

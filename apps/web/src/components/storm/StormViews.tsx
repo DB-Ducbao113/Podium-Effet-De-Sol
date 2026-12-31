@@ -1484,7 +1484,6 @@ export const StormDriversView = memo(function StormDriversView({
               data-lg-reveal="true"
               className="sp-lg-panel sp-lg-dcard"
               style={delayStyle}
-              aria-label={`${row.driverName} · #${displayNumber} · ${row.driverCode} · ${teamLabel}`}
               onClick={() =>
                 onInspect({ kind: "driver", driverId: row.driverId, season })
               }
@@ -1494,16 +1493,14 @@ export const StormDriversView = memo(function StormDriversView({
                   kind="driver"
                   season={season}
                   entityId={row.driverId}
-                  alt={`${row.driverName} ${season} portrait`}
+                  alt=""
                   className="sp-lg-driver-art"
                   placeholder={`#${displayNumber}`}
                 />
               </div>
 
               <div className="sp-lg-dtop">
-                <span className="sp-driver-depth-num" aria-hidden="true">
-                  {displayNumber}
-                </span>
+                <span className="sp-driver-depth-num">{displayNumber}</span>
                 <span className="sp-lg-dcode">{row.driverCode}</span>
               </div>
 

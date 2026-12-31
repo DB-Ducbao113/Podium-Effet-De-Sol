@@ -109,12 +109,14 @@ export const NAV_MICROCOPY = {
     en: "Language",
     vi: "Ngôn ngữ",
   },
+  // WCAG 2.5.3 Label in Name: the accessible name must contain the visible
+  // language code (EN / VI) that the button renders.
   switchToEnAria: {
-    en: "Switch language to English",
-    vi: "Chuyển ngôn ngữ sang Tiếng Anh",
+    en: "EN — Switch language to English",
+    vi: "EN — Chuyển ngôn ngữ sang Tiếng Anh",
   },
   switchToViAria: {
-    en: "Switch language to Vietnamese",
-    vi: "Chuyển ngôn ngữ sang Tiếng Việt",
+    en: "VI — Switch language to Vietnamese",
+    vi: "VI — Chuyển ngôn ngữ sang Tiếng Việt",
   },
 } as const;

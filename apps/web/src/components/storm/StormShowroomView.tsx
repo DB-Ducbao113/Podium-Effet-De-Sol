@@ -318,7 +318,9 @@ export function StormShowroomView({
                 type="button"
                 className="sp-lg-sr-cbtn sp-lg-sr-camtrig"
                 aria-expanded={camMenuOpen}
-                aria-label={isVi ? "Chọn góc camera" : "Camera angles"}
+                aria-label={`${SHORT_CAM_LABELS[garagePreset][lang]} — ${
+                  isVi ? "chọn góc camera" : "camera angles"
+                }`}
                 onClick={() => setCamMenuOpen((v) => !v)}
               >
                 <Camera aria-hidden="true" />
