@@ -17,13 +17,34 @@ describe("document intro route", () => {
     },
   );
 
-  it("keeps the first Homepage entrance", () => {
+  it("does not auto-cover the Homepage unless the intro is explicitly requested", () => {
     vi.stubGlobal("window", {
       location: { pathname: "/", search: "" },
       matchMedia: () => ({ matches: false }),
       sessionStorage: { getItem: () => null },
     });
-    expect(shouldShowDocumentIntro()).toBe(true);
+    expect(shouldShowDocumentIntro()).toBe(false);
+  });
+
+  it.each(["?intro=1", "?intro=replay", "?intro=2x", "?speed=3x"])(
+    "shows the Homepage intro when explicitly requested via %s",
+    (search) => {
+      vi.stubGlobal("window", {
+        location: { pathname: "/", search },
+        matchMedia: () => ({ matches: false }),
+        sessionStorage: { getItem: () => null },
+      });
+      expect(shouldShowDocumentIntro()).toBe(true);
+    },
+  );
+
+  it("never shows the intro when reduced motion is preferred", () => {
+    vi.stubGlobal("window", {
+      location: { pathname: "/", search: "?intro=replay" },
+      matchMedia: () => ({ matches: true }),
+      sessionStorage: { getItem: () => null },
+    });
+    expect(shouldShowDocumentIntro()).toBe(false);
   });
 
   it("keeps DocumentIntroController mounted in main.tsx above Storm layers", () => {
