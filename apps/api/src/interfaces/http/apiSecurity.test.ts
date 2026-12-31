@@ -175,6 +175,28 @@ describe("Cloudflare Fetch API security boundary", () => {
     });
   });
 
+  it("retries transient Jolpica 5xx failures before returning a response", async () => {
+    let attempt = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      attempt += 1;
+      if (attempt < 3) {
+        return new Response("bad gateway", { status: 503 });
+      }
+      return new Response('{"MRData":{}}', {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const response = await jolpicaHandler(
+      new Request(
+        "https://podium.example/api/jolpica?path=ergast%2Ff1%2F2026%2Fresults.json&limit=100&offset=300",
+      ),
+      environment,
+    );
+    expect(response.status).toBe(200);
+    expect(attempt).toBe(3);
+  }, 10_000);
+
   it("caps OpenF1 page size before forwarding", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("[]", {

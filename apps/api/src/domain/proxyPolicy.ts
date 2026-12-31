@@ -13,7 +13,7 @@ export const JOLPICA_POLICY: ProxyPolicy = {
   staleMaxAgeMs: 24 * 60 * 60_000,
   timeoutMs: 10_000,
   maximumCacheEntries: 200,
-  maximumRetries: 1,
+  maximumRetries: 2,
 };
 
 export const OPENF1_POLICY: ProxyPolicy = {

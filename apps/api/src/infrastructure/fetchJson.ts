@@ -47,7 +47,7 @@ export async function fetchJson(
       const delayMs =
         error instanceof UpstreamError && error.retryAfterMs !== undefined
           ? error.retryAfterMs
-          : 100 * 2 ** attempt;
+          : 200 * 2 ** attempt;
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
