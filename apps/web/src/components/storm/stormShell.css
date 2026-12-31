@@ -2637,6 +2637,33 @@
 .sp-root[data-motion="reduced"] .sp-lg-scar,
 .sp-root[data-motion="reduced"] .sp-lg-tcard,
 .sp-root[data-motion="reduced"] .sp-lg-dcard,
+/* Skip link: hidden until keyboard focus so main content is one Tab away. */
+.sp-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 10000;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: #f5f2ea;
+  color: #08090c;
+  font-family: var(--peds-font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+  transition: transform 160ms ease;
+}
+
+.sp-skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #ff8a5c;
+  outline-offset: 3px;
+}
+
 .sp-root[data-motion="reduced"] .sp-lg-foot,
 .sp-root[data-motion="reduced"] .sp-drawer,
 .sp-root[data-motion="reduced"] .sp-eng-bg-beams,
@@ -6170,8 +6197,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  width: 28px;
-  height: 22px;
+  width: calc(28px / var(--peds-visual-zoom));
+  height: calc(24px / var(--peds-visual-zoom));
   padding: 0;
   border: 0;
   background: transparent;
@@ -6422,6 +6449,7 @@
 .sp-pulse-mini-link {
   display: inline-flex;
   align-items: center;
+  min-height: calc(24px / var(--peds-visual-zoom));
   gap: 4px;
   font-family: var(--peds-font-ui);
   font-size: calc(11.5px / var(--peds-visual-zoom));
@@ -6749,6 +6777,9 @@
 }
 
 .sp-slim-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: calc(24px / var(--peds-visual-zoom));
   font-family: var(--peds-font-mono);
   font-size: 11px;
   font-weight: 700;

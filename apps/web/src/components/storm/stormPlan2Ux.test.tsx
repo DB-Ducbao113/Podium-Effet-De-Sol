@@ -78,6 +78,29 @@ describe("Plan 2 — Live F1 Pulse, Auto Timezone & Interactive Dossiers (US-02)
     expect(html).not.toContain("<select");
     expect(html).toContain('href="/showroom"');
     expect(html).toContain('href="/engineering"');
+    const heroTitle = html.match(
+      /<h1[^>]*id="sp-storm-hero-title"[^>]*>([\s\S]*?)<\/h1>/,
+    );
+    expect(heroTitle?.[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim()).toBe(
+      "GIẢI MÃ BIÊN ĐỘ CHIẾN THẮNG.",
+    );
+    const heroTitleEn = renderToStaticMarkup(
+      <MemoryRouter>
+        <StormOverview
+          lang="en"
+          season={2026}
+          reducedMotion={true}
+          nextRace={upcomingQatar}
+          latestResult={results2026[results2026.length - 1]}
+          standings={standings2026}
+          onNavigate={() => undefined}
+          onInspect={() => undefined}
+        />
+      </MemoryRouter>,
+    ).match(/<h1[^>]*id="sp-storm-hero-title"[^>]*>([\s\S]*?)<\/h1>/);
+    expect(
+      heroTitleEn?.[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(),
+    ).toBe("DECODING THE MARGINS OF VICTORY.");
     expect(html).not.toContain("/showroom →");
     expect(html).not.toContain("/engineering →");
 

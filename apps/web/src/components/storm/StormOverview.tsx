@@ -71,10 +71,10 @@ export function StormOverview({
               <h1 id="sp-storm-hero-title" className="sp-storm-display">
                 <span className="sp-storm-line sp-storm-line--first">
                   <span>{isVi ? "GIẢI MÃ" : "DECODING"}</span>
-                </span>
+                </span>{" "}
                 <span className="sp-storm-line sp-storm-line--second">
                   <span>{isVi ? "BIÊN ĐỘ" : "THE MARGINS"}</span>
-                </span>
+                </span>{" "}
                 <span className="sp-storm-line sp-storm-line--third">
                   <span>
                     <em>{isVi ? "CHIẾN THẮNG." : "OF VICTORY."}</em>

@@ -121,7 +121,7 @@
   text-shadow: 0 1px 10px rgba(2, 6, 14, 0.65);
 }
 
-/* Refined Vietnamese editorial reading clarity (Manrope + Cormorant Garamond) */
+/* Refined Vietnamese editorial reading clarity (Be Vietnam Pro + Cormorant Garamond) */
 .sp-root[lang="vi"] .sp-storm-context-copy,
 .sp-root[lang="vi"] .sp-hero-lead,
 .sp-root[lang="vi"] .sp-panel-sub,

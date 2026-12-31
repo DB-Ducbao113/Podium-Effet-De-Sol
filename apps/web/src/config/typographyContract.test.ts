@@ -67,6 +67,12 @@ describe('PEDS typography contract', () => {
     expect(packageJson.dependencies['@fontsource-variable/lora']).toBeUndefined();
     expect(packageJson.dependencies['@fontsource-variable/plus-jakarta-sans']).toBeUndefined();
     expect(packageJson.dependencies['@fontsource/barlow-condensed']).toBeUndefined();
+    // Unimported font packages were removed to keep the client bundle lean.
+    expect(packageJson.dependencies['@fontsource-variable/dm-sans']).toBeUndefined();
+    expect(packageJson.dependencies['@fontsource-variable/manrope']).toBeUndefined();
+    expect(packageJson.dependencies['@fontsource-variable/nunito']).toBeUndefined();
+    expect(packageJson.dependencies['@fontsource-variable/space-grotesk']).toBeUndefined();
+    expect(packageJson.dependencies['@fontsource/instrument-serif']).toBeUndefined();
     expect(sandboxText).not.toMatch(/fonts\.(googleapis|gstatic)\.com/i);
 
     const main = read('src/main.tsx');

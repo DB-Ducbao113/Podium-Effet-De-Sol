@@ -266,6 +266,12 @@ export function StormAppShell({ children }: StormAppShellProps) {
           <div className="sp-stage-vignette" />
         </div>
 
+        <a href="#main-content" className="sp-skip-link">
+          {lang === "vi"
+            ? "Bỏ qua tới nội dung chính"
+            : "Skip to main content"}
+        </a>
+
         <GlobalLiquidNav adapter={navAdapter} />
 
         <RouteTransitionVeil
@@ -274,6 +280,7 @@ export function StormAppShell({ children }: StormAppShellProps) {
         />
 
         <main
+          id="main-content"
           ref={mainRef}
           tabIndex={-1}
           className={`sp-stage-content outline-none ${reducedMotion || isEngineering3DShow ? "" : "sp-depth-enter"
