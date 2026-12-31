@@ -14,11 +14,11 @@ export interface BaselineCutoff {
 /**
  * Per-season baseline cutoff.
  * - 2024/2025: completed seasons, official final classification (24 rounds each).
- * - 2026: ongoing season, official live standings after 17 events
- *   (see `src/data/championship/standings.ts`). Rounds 1-17 are locked in the
- *   baseline; only rounds > 17 are added from freshly synced data. Baseline
- *   detailed results only fill rounds missing from sync, never overwrite
- *   successfully synced rounds.
+ * - 2026: synced season snapshot (see the 2026 entry below and
+ *   `src/data/championship/standings.ts`). Rounds up to `completedRounds` are
+ *   locked in the baseline; only later rounds are added from freshly synced
+ *   data. Baseline detailed results only fill rounds missing from sync, never
+ *   overwrite successfully synced rounds.
  */
 export const BASELINE_CUTOFF_BY_SEASON: Record<SeasonYear, BaselineCutoff> = {
   2024: {
@@ -34,10 +34,10 @@ export const BASELINE_CUTOFF_BY_SEASON: Record<SeasonYear, BaselineCutoff> = {
     meaning: 'Toàn bộ mùa đã khóa; không tính lại từ sync.',
   },
   2026: {
-    completedRounds: 22,
+    completedRounds: 23,
     final: false,
-    source: 'Official live standings after 22 events (src/data/championship/standings.ts)',
+    source: 'Official live standings after 23 events (src/data/championship/standings.ts)',
     meaning:
-      'Rounds 1–22 đã khóa trong baseline; chỉ rounds > 22 được cộng thêm từ dữ liệu đồng bộ.',
+      'Rounds 1–23 đã khóa trong baseline; chỉ rounds > 23 được cộng thêm từ dữ liệu đồng bộ.',
   },
 };

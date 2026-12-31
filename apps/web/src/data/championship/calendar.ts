@@ -572,7 +572,7 @@ export const CALENDAR_2026: GrandPrixRound[] = [
     flag: '🇦🇪',
     dates: '04 – 06 Dec 2026',
     season: 2026,
-    status: 'upcoming',
+    status: 'completed',
     hasSprint: false,
     venueUtcOffset: 4, // GST
     laps: 58,

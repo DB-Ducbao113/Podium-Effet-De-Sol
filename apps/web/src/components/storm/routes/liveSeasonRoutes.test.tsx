@@ -9,6 +9,62 @@ import {
 } from "../../../data/championship/standings";
 import type { DetailedRaceResult } from "../../../types";
 
+// Use a fixed synthetic post-cutoff round so this test never depends on the
+// mutable real 2026 snapshot (which may already include the season finale).
+vi.mock("../../../data/championship/baselineCutoff", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../../data/championship/baselineCutoff")
+    >();
+  return {
+    ...actual,
+    BASELINE_CUTOFF_BY_SEASON: {
+      ...actual.BASELINE_CUTOFF_BY_SEASON,
+      2026: {
+        ...actual.BASELINE_CUTOFF_BY_SEASON[2026],
+        completedRounds: 23,
+        final: false,
+      },
+    },
+  };
+});
+
+vi.mock("../../../data/championship/calendar", async (importOriginal) => {
+  const actual =
+    await importOriginal<
+      typeof import("../../../data/championship/calendar")
+    >();
+  const lastRound = actual.CALENDAR_2026[actual.CALENDAR_2026.length - 1]!;
+  const qatarFixture = {
+    ...lastRound,
+    round: 24,
+    name: "Qatar Grand Prix",
+    officialName: "Formula 1 Qatar Airways Qatar Grand Prix 2026",
+    circuit: "Lusail International Circuit",
+    location: "Lusail",
+    country: "Qatar",
+    countryCode: "QA",
+    flag: "🇶🇦",
+    dates: "18 – 20 Dec 2026",
+    status: "scheduled" as const,
+    sessions: {
+      fp1: { name: "Practice 1", dateStr: "Fri 18 Dec", timeStr: "14:30", status: "scheduled" as const },
+      fp2: { name: "Practice 2", dateStr: "Fri 18 Dec", timeStr: "18:00", status: "scheduled" as const },
+      fp3: { name: "Practice 3", dateStr: "Sat 19 Dec", timeStr: "15:30", status: "scheduled" as const },
+      qualifying: { name: "Qualifying", dateStr: "Sat 19 Dec", timeStr: "19:00", status: "scheduled" as const },
+      race: { name: "Race", dateStr: "Sun 20 Dec", timeStr: "18:00", status: "scheduled" as const },
+    },
+  };
+  const calendar2026 = [...actual.CALENDAR_2026, qatarFixture];
+  return {
+    ...actual,
+    CALENDAR_2026: calendar2026,
+    getCalendarBySeason: (
+      season: Parameters<typeof actual.getCalendarBySeason>[0],
+    ) => (season === 2026 ? calendar2026 : actual.getCalendarBySeason(season)),
+  };
+});
+
 const originalConsoleError = console.error;
 beforeAll(() => {
   vi.spyOn(console, "error").mockImplementation((msg, ...rest) => {
@@ -47,9 +103,9 @@ describe("Live 2026 store wiring across all championship, directory & entity rou
       circuit: "Lusail International Circuit",
       location: "Lusail",
       country: "Qatar",
-      date: "2026-11-29",
+      date: "2026-12-20",
       dataSource: "OpenF1 Live Classification (Direct)",
-      dataUpdatedAt: "2026-12-01",
+      dataUpdatedAt: "2026-12-21",
       status: "completed",
       lapsTotal: 57,
       winner: {

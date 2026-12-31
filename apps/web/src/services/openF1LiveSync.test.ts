@@ -5,6 +5,24 @@ import { DETAILED_RACE_RESULTS_2026 } from '../data/championship/detailedResults
 import { UNKNOWN_TEAM_ID } from '../types';
 import { syncOpenF1LiveRaces2026 } from './openF1LiveSync';
 
+// Pin the cutoff to round 22 so this test always exercises the next-round sync
+// path even after the real 2026 snapshot advances to the final round 23.
+vi.mock('../data/championship/baselineCutoff', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../data/championship/baselineCutoff')>();
+  return {
+    ...actual,
+    BASELINE_CUTOFF_BY_SEASON: {
+      ...actual.BASELINE_CUTOFF_BY_SEASON,
+      2026: {
+        ...actual.BASELINE_CUTOFF_BY_SEASON[2026],
+        completedRounds: 22,
+        final: false,
+      },
+    },
+  };
+});
+
 const nextRound = BASELINE_CUTOFF_BY_SEASON[2026].completedRounds + 1;
 const nextCalendarRound =
   CALENDAR_2026.find((gp) => gp.round === nextRound) ??
