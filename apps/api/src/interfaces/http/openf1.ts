@@ -27,16 +27,70 @@ const endpoints = new Set([
   "race_control",
   "meetings",
 ]);
-const allowedParameters = new Set([
-  "endpoint",
-  "session_key",
-  "meeting_key",
-  "driver_number",
-  "year",
-  "date>=",
-  "date<=",
-  "limit",
-  "offset",
+const SHARED_PARAMETERS = ["endpoint", "limit", "offset"] as const;
+const endpointParameters = new Map<string, ReadonlySet<string>>([
+  [
+    "sessions",
+    new Set([...SHARED_PARAMETERS, "session_key", "meeting_key", "year"]),
+  ],
+  [
+    "session_result",
+    new Set([...SHARED_PARAMETERS, "session_key", "driver_number"]),
+  ],
+  [
+    "drivers",
+    new Set([
+      ...SHARED_PARAMETERS,
+      "session_key",
+      "meeting_key",
+      "driver_number",
+    ]),
+  ],
+  [
+    "location",
+    new Set([
+      ...SHARED_PARAMETERS,
+      "session_key",
+      "driver_number",
+      "date>=",
+      "date<=",
+    ]),
+  ],
+  [
+    "car_data",
+    new Set([
+      ...SHARED_PARAMETERS,
+      "session_key",
+      "driver_number",
+      "date>=",
+      "date<=",
+    ]),
+  ],
+  [
+    "position",
+    new Set([
+      ...SHARED_PARAMETERS,
+      "session_key",
+      "driver_number",
+      "date>=",
+      "date<=",
+    ]),
+  ],
+  [
+    "race_control",
+    new Set([
+      ...SHARED_PARAMETERS,
+      "session_key",
+      "meeting_key",
+      "driver_number",
+      "date>=",
+      "date<=",
+    ]),
+  ],
+  [
+    "meetings",
+    new Set([...SHARED_PARAMETERS, "meeting_key", "year"]),
+  ],
 ]);
 const proxy = new ProxyUseCase(OPENF1_POLICY);
 const classificationProxy = new ProxyUseCase(OPENF1_CLASSIFICATION_POLICY);
@@ -80,12 +134,13 @@ export default async function openF1Handler(
     query.endpoint = pathEndpoint;
   }
 
-  const shape = validateQueryShape(query, allowedParameters, 10);
-  if (!shape.ok) return jsonResponse({ error: shape.reason }, 400, cors);
   const endpoint = firstQueryValue(query.endpoint).replace(/^\/+/, "");
-  if (!endpoints.has(endpoint)) {
+  const allowedParameters = endpointParameters.get(endpoint);
+  if (!endpoints.has(endpoint) || !allowedParameters) {
     return jsonResponse({ error: "Unsupported OpenF1 endpoint" }, 400, cors);
   }
+  const shape = validateQueryShape(query, allowedParameters, 10);
+  if (!shape.ok) return jsonResponse({ error: shape.reason }, 400, cors);
 
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {

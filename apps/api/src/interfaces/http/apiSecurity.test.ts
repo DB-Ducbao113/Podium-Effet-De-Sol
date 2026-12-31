@@ -98,6 +98,83 @@ describe("Cloudflare Fetch API security boundary", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("rejects parameters that are not supported by the selected OpenF1 endpoint", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const driversResponse = await openF1Handler(
+      new Request(
+        "https://podium.example/api/openf1?endpoint=drivers&year=2026",
+      ),
+      environment,
+    );
+    expect(driversResponse.status).toBe(400);
+    await expect(driversResponse.json()).resolves.toEqual({
+      error: "Unsupported parameter",
+    });
+
+    const sessionResultResponse = await openF1Handler(
+      new Request(
+        "https://podium.example/api/openf1?endpoint=session_result&session_key=11428&year=2026",
+      ),
+      environment,
+    );
+    expect(sessionResultResponse.status).toBe(400);
+    await expect(sessionResultResponse.json()).resolves.toEqual({
+      error: "Unsupported parameter",
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("forwards only filters supported by the selected OpenF1 endpoint", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("[]", {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const response = await openF1Handler(
+      new Request(
+        "https://podium.example/api/openf1/drivers?session_key=11428&driver_number=12&limit=50",
+      ),
+      environment,
+    );
+    expect(response.status).toBe(200);
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain(
+      "drivers?session_key=11428&driver_number=12&limit=50",
+    );
+  });
+
+  it("passes upstream OpenF1 4xx responses through instead of masking them as 503", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response("No results found.", { status: 404 }),
+      )
+      .mockResolvedValueOnce(
+        new Response("Bad request", { status: 400 }),
+      );
+
+    const notFound = await openF1Handler(
+      new Request(
+        "https://podium.example/api/openf1/session_result?session_key=999999",
+      ),
+      environment,
+    );
+    expect(notFound.status).toBe(404);
+    await expect(notFound.json()).resolves.toEqual({
+      error: "Upstream resource not found",
+    });
+
+    const badRequest = await openF1Handler(
+      new Request(
+        "https://podium.example/api/openf1/location?session_key=999999&date%3E%3D=not-a-date",
+      ),
+      environment,
+    );
+    expect(badRequest.status).toBe(400);
+    await expect(badRequest.json()).resolves.toEqual({
+      error: "Upstream request rejected",
+    });
+  });
+
   it("caps OpenF1 page size before forwarding", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response("[]", {
